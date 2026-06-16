@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>리밋 (ReMEat) - 고충실도 인터랙티브 프로토타입</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --accent-blue: #38bdf8;
+            --baemin-color: #2AC1BC;
+            --coupang-color: #E61E25;
+            --fake-color: #ef4444;
+            --event-color: #f59e0b;
+            --real-color: #22c55e;
+            --clean-zone: #a3e635;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: #020617;
+            color: #ffffff;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 30px;
+        }
+
+        /* 컨트롤 및 안내 패널 */
+        .dashboard-panel {
+            width: 360px;
+            background-color: var(--bg-card);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .dashboard-panel h2 {
+            font-size: 20px;
+            margin: 0 0 12px 0;
+            color: var(--accent-blue);
+            font-weight: 800;
+        }
+
+        .dashboard-panel p {
+            font-size: 13px;
+            color: var(--text-sub);
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .screen-selector {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .nav-btn {
+            background-color: #334155;
+            color: #e2e8f0;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .nav-btn:hover {
+            background-color: #475569;
+        }
+
+        .nav-btn.active {
+            background-color: var(--accent-blue);
+            color: #0f172a;
+        }
+
+        .nav-btn .badge-num {
+            background: rgba(0,0,0,0.15);
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+
+        /* 모바일 디바이스 프레임 */
+        .device-wrapper {
+            width: 410px;
+            height: 860px;
+            background-color: #222222;
+            border-radius: 48px;
+            padding: 12px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+            border: 4px solid #333333;
+            position: relative;
+        }
+
+        .device-screen {
+            width: 100%;
+            height: 100%;
+            background-color: #f8fafc;
+            border-radius: 38px;
+            overflow: hidden;
+            position: relative;
+            color: #0f172a;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 각 화면 컨테이너 제어 */
+        .app-screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            flex-direction: column;
+            position: absolute;
+            top: 0; left: 0;
+            background-color: #f8fafc;
+        }
+
+        .app-screen.active {
+            display: flex;
+        }
+
+        /* 공통 인앱 상태 바 시뮬레이션 */
+        .status-bar {
+            height: 36px;
+            padding: 0 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 600;
+            background: transparent;
+            z-index: 99;
+            color: #000;
+        }
+        .bg-dark-status { color: #fff; }
+
+        /* 화면 1: ReMEat 홈 진입 화면 */
+        #screen-home { background-color: #ffffff; }
+        .home-header { padding: 20px; text-align: left; }
+        .home-title { font-size: 22px; font-weight: 800; margin: 0 0 4px 0; color: #0f172a; }
+        .search-box {
+            margin: 16px 20px;
+            background-color: #f1f5f9;
+            padding: 12px 16px;
+            border-radius: 14px;
+            font-size: 14px;
+            color: #94a3b8;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid #e2e8f0;
+        }
+        .platform-trigger-zone {
+            padding: 0 20px;
+            margin-top: 10px;
+        }
+        .platform-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .platform-card:hover { transform: translateY(-2px); }
+        .platform-info { display: flex; align-items: center; gap: 12px; }
+        .platform-icon-bm { width: 40px; height: 40px; background-color: var(--baemin-color); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; font-weight: 900; font-size: 18px; }
+        .platform-icon-cp { width: 40px; height: 40px; background-color: var(--coupang-color); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; font-weight: 900; font-size: 18px; }
+        .recent-box { padding: 20px; }
+        .recent-title { font-size: 14px; font-weight: 700; color: #475569; margin-bottom: 12px; }
+        .recent-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #f1f5f9; }
+
+        /* 화면 2: 배달 플랫폼 오버레이 화면 */
+        .delivery-header { background: #fff; padding: 12px 16px; border-bottom: 1px solid #f1f5f9; }
+        .delivery-shop-meta { display: flex; justify-content: space-between; align-items: flex-start; }
+        .delivery-rating { display: flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 700; margin-top: 4px; }
+        
+        .remeat-embedded-panel {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            color: white;
+            margin: 12px;
+            border-radius: 18px;
+            padding: 16px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+        .score-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .score-large { font-size: 32px; font-weight: 900; color: #f8fafc; }
+        .score-proportion { display: flex; gap: 8px; font-size: 11px; margin-bottom: 14px; background: rgba(255,255,255,0.05); padding: 8px; border-radius: 8px; text-align: center; }
+        
+        .toggle-item { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 13px; }
+        .ios-switch { position: relative; display: inline-block; width: 40px; height: 20px; }
+        .ios-switch input { opacity: 0; width: 0; height: 0; }
+        .ios-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #475569; transition: .3s; border-radius: 20px; }
+        .ios-slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 2px; bottom: 2px; background-color: white; transition: .3s; border-radius: 50%; }
+        input:checked + .ios-slider { background-color: #38bdf8; }
+        input:checked + .ios-slider:before { transform: translateX(20px); }
+
+        /* 신규 추가: 클린존 전환 유도 액션 버튼 */
+        .clean-zone-shortcut {
+            margin-top: 14px;
+            background: linear-gradient(90deg, #a3e635, #16a34a);
+            color: #0f172a;
+            border: none;
+            width: 100%;
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: opacity 0.2s;
+        }
+        .clean-zone-shortcut:hover { opacity: 0.9; }
+
+        /* 리뷰 리스트 컨텍스트 */
+        .scroll-reviews { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+        .rev-card { background: white; border-radius: 12px; padding: 12px; border: 1px solid #e2e8f0; position: relative; transition: all 0.3s ease; }
+        .rev-card.blur { filter: blur(3px); opacity: 0.3; pointer-events: none; }
+        .rev-card.hide { display: none; }
+        .rev-tag { display: inline-block; font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: 700; margin-top: 6px; }
+        .tag-fake { background: #fee2e2; color: #ef4444; }
+        .tag-event { background: #fef3c7; color: #d97706; }
+        .tag-real { background: #dcfce7; color: #15803d; }
+
+        /* 화면 3: AI 분석 상세 리포트 */
+        #screen-analysis { background-color: #0f172a; color: white; }
+        .report-header { padding: 16px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #334155; }
+        .scroll-report { flex: 1; overflow-y: auto; padding: 16px; }
+        .chart-mock { background: #1e293b; border-radius: 14px; padding: 16px; text-align: center; margin-bottom: 16px; border: 1px solid #334155; }
+        .spike-box { color: #ef4444; font-weight: bold; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; }
+        .evidence-card { background: #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 12px; border-left: 4px solid var(--accent-blue); }
+
+        /* 화면 4: ReMEat 클린존 스페셜 추천 */
+        #screen-cleanmap { background-color: #f8fafc; }
+        .map-header { padding: 16px; background: white; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; gap: 12px; }
+        .clean-banner { background: linear-gradient(135deg, #a3e635, #15803d); color: white; margin: 12px; padding: 16px; border-radius: 16px; font-weight: bold; box-shadow: 0 4px 12px rgba(163,230,53,0.2); }
+        .shop-suggest-list { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+        .suggest-item { background: white; border-radius: 14px; padding: 14px; border: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+        .badge-clean { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <!-- 왼쪽 제어 대시보드 -->
+    <div class="dashboard-panel">
+        <h2>ReMEat 완벽 스크린 세트</h2>
+        <p>기획 가치 검증을 위한 4가지 상태 전환 화면군입니다. 버튼을 클릭해 실시간 시나리오 프로토타입을 테스트하세요.</p>
+        
+        <div class="screen-selector">
+            <button class="nav-btn active" onclick="changeScreen('screen-home', this)">
+                <span>01. 탐색 진입 메인 홈</span>
+                <span class="badge-num">Screen 1</span>
+            </button>
+            <button class="nav-btn" onclick="changeScreen('screen-overlay', this)">
+                <span>02. 배달앱 실시간 오버레이</span>
+                <span class="badge-num">Screen 2</span>
+            </button>
+            <button class="nav-btn" onclick="changeScreen('screen-analysis', this)">
+                <span>03. AI 정황 분석 리포트</span>
+                <span class="badge-num">Screen 3</span>
+            </button>
+            <button class="nav-btn" onclick="changeScreen('screen-cleanmap', this)">
+                <span>04. 클린존 매장 실시간 추천</span>
+                <span class="badge-num">Screen 4</span>
+            </button>
+        </div>
+
+        <hr style="border:0; border-top:1px solid #334155; margin:20px 0;">
+        <div style="font-size:12px; color:var(--text-sub); line-height:1.5;">
+            <strong style="color:white; display:block; margin-bottom:4px;">💡 업데이트 노출 동선:</strong>
+            Screen 2(배달앱 오버레이) 하단에 새롭게 연동된 <strong>[🛡️ 주변 클린존 안심 매장 보기]</strong> 버튼을 누르면 인앱 시나리오에 따라 Screen 4로 즉시 매끄럽게 교차 전환됩니다.
+        </div>
+    </div>
+
+    <!-- 모바일 디바이스 프레임 -->
+    <div class="device-wrapper">
+        <div class="device-screen">
+            
+            <!-- SCREEN 1: 탐색 및 플랫폼 선택 메인 -->
+            <div id="screen-home" class="app-screen active">
+                <div class="status-bar"><span>11:34</span> <span>📶 🔋</span></div>
+                <div class="home-header">
+                    <div style="font-size:12px; font-weight:bold; color:var(--accent-blue);">Review Monitor & Eat</div>
+                    <h1 class="home-title">어떤 배달앱을<br>검증해 드릴까요?</h1>
+                </div>
+                <div class="search-box">🔍 식당 이름 또는 배달 주소 검색</div>
+                
+                <div class="platform-trigger-zone">
+                    <div class="platform-card" onclick="triggerPlatformLink()">
+                        <div class="platform-info">
+                            <div class="platform-icon-bm">배</div>
+                            <div>
+                                <div style="font-weight:bold; font-size:15px;">배달의민족 자동 모니터링</div>
+                                <div style="font-size:12px; color:#64748b;">앱 연동 오버레이 분석 활성화됨</div>
+                            </div>
+                        </div>
+                        <span style="color:#cbd5e1;">➔</span>
+                    </div>
+
+                    <div class="platform-card" onclick="triggerPlatformLink()">
+                        <div class="platform-info">
+                            <div class="platform-icon-cp">쿠</div>
+                            <div>
+                                <div style="font-weight:bold; font-size:15px;">쿠팡이츠 실시간 오버레이</div>
+                                <div style="font-size:12px; color:#64748b;">터치 한 번으로 청정 평점 스캔</div>
+                            </div>
+                        </div>
+                        <span style="color:#cbd5e1;">➔</span>
+                    </div>
+                </div>
+
+                <div class="recent-box">
+                    <div class="recent-title">최근 조회한 안심 상점</div>
+                    <div class="recent-item">
+                        <div>
+                            <div style="font-weight:600; font-size:14px;">바삭바삭 치킨명가 강남점</div>
+                            <div style="font-size:11px; color:#94a3b8;">플랫폼 4.9 ➔ 리밋 평점 3.7</div>
+                        </div>
+                        <span class="tag-event" style="padding:2px 6px;">스캔 완료</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SCREEN 2: 배달 플랫폼 오버레이 구동 컨텍스트 -->
+            <div id="screen-overlay" class="app-screen">
+                <div class="status-bar"><span>11:34</span> <span>📶 🔋</span></div>
+                <div class="delivery-header">
+                    <div class="delivery-shop-meta">
+                        <div>
+                            <span style="background:var(--baemin-color); color:white; font-size:10px; padding:2px 4px; border-radius:3px; font-weight:bold;">배달의민족 레이어</span>
+                            <h2 style="margin:4px 0 0 0; font-size:18px; font-weight:800;">최고급 숙성돈카츠 A점</h2>
+                        </div>
+                    </div>
+                    <div class="delivery-rating">
+                        <span style="color:#ffcc00;">★</span> 4.9 <span style="font-size:12px; color:#64748b; font-weight:normal;">(최근 리뷰 1,240개)</span>
+                    </div>
+                </div>
+
+                <!-- ReMEat 오버레이 제어 모듈 -->
+                <div class="remeat-embedded-panel">
+                    <div class="score-row">
+                        <div>
+                            <div style="font-size:11px; color:var(--accent-blue); font-weight:bold; letter-spacing:0.5px;">ReMEat 보정 리얼 평점</div>
+                            <div class="score-large" id="embeddedScore">3.7</div>
+                        </div>
+                        <button onclick="changeScreenToThree()" style="background:#334155; border:none; color:white; padding:6px 10px; border-radius:8px; font-size:11px; cursor:pointer; font-weight:bold;">상세 분석 리포트 ➔</button>
+                    </div>
+
+                    <div class="score-proportion">
+                        <div style="flex:1;">허위의심<br><strong style="color:var(--fake-color)">25%</strong></div>
+                        <div style="flex:1; border-left:1px solid rgba(255,255,255,0.1); border-right:1px solid rgba(255,255,255,0.1)">이벤트성<br><strong style="color:var(--event-color)">55%</strong></div>
+                        <div style="flex:1;">순수실제<br><strong style="color:var(--real-color)">20%</strong></div>
+                    </div>
+
+                    <div class="toggle-container">
+                        <div class="toggle-item">
+                            <span>🚫 가짜 리뷰(매크로 조작) 블라인드</span>
+                            <label class="ios-switch">
+                                <input type="checkbox" id="embedFake" onchange="runFilterEngine()">
+                                <span class="ios-slider"></span>
+                            </label>
+                        </div>
+                        <div class="toggle-item">
+                            <span>🎁 암묵적 대가성(리뷰 이벤트) 블러</span>
+                            <label class="ios-switch">
+                                <input type="checkbox" id="embedEvent" onchange="runFilterEngine()">
+                                <span class="ios-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- [연결고리 강화] Screen 2 -> Screen 4 직접 연결 액션 버튼 -->
+                    <button class="clean-zone-shortcut" onclick="changeScreenToFour()">
+                        🛡️ 이 매장 대신 주변 클린존 안심 매장 보기
+                    </button>
+                </div>
+
+                <!-- 실시간 필터링 대상 피드 -->
+                <div class="scroll-reviews">
+                    <div class="rev-card" data-class="fake" data-val="5">
+                        <div style="display:flex; justify-content:between; font-size:12px; font-weight:bold; color:#475569;">
+                            <span style="flex:1;">delivery_king**</span> <span>★ 5</span>
+                        </div>
+                        <p style="font-size:12px; margin:6px 0; color:#1e293b;">와 진짜 역대급 너무 맛있어요 무조건 단골 예약합니다!! 추천추천!</p>
+                        <span class="rev-tag tag-fake">⚠️ 매크로 어뷰징 패턴 감지</span>
+                    </div>
+
+                    <div class="rev-card" data-class="event" data-val="5">
+                        <div style="display:flex; justify-content:between; font-size:12px; font-weight:bold; color:#475569;">
+                            <span style="flex:1;">민지짱짱</span> <span>★ 5</span>
+                        </div>
+                        <p style="font-size:12px; margin:6px 0; color:#1e293b;">돈까스 진짜 깔끔하고 맛있네요~ 양도 생각보다 푸짐해요.</p>
+                        <div style="font-size:11px; background:#f1f5f9; padding:6px; border-radius:4px; margin-top:4px; color:#475569;">
+                            📷 [비전 AI 감지: 리뷰이벤트 품목 '콜라 캔' 인식]
+                        </div>
+                        <span class="rev-tag tag-event">🎁 암묵적 대가성 리뷰</span>
+                    </div>
+
+                    <div class="rev-card" data-class="real" data-val="3">
+                        <div style="display:flex; justify-content:between; font-size:12px; font-weight:bold; color:#475569;">
+                            <span style="flex:1;">이진우 (페르소나)</span> <span>★ 3</span>
+                        </div>
+                        <p style="font-size:12px; margin:6px 0; color:#1e293b;">고기는 두툼한데 바쁠 때 시켜서 그런지 끝부분 튀김옷이 좀 탔네요.. 소스 포장 샌 것도 아쉬워요.</p>
+                        <span class="rev-tag tag-real">✓ 내돈내산 청정 진짜 리뷰</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SCREEN 3: AI 분석 상세 리포트 정보 대시보드 -->
+            <div id="screen-analysis" class="app-screen">
+                <div class="status-bar bg-dark-status"><span>11:35</span> <span>📶 🔋</span></div>
+                <div class="report-header">
+                    <button onclick="backToOverlay()" style="background:transparent; border:none; color:white; font-size:18px; cursor:pointer;">◀</button>
+                    <h3 style="margin:0; font-size:16px;">ReMEat 정밀 인텔리전스</h3>
+                </div>
+
+                <div class="scroll-report">
+                    <div class="chart-mock">
+                        <div style="font-size:12px; color:var(--text-sub);">시계열 평점 급증 추이</div>
+                        <div class="spike-box">📈 Rating Spike 위험 감지 (98%)</div>
+                        <p style="font-size:11px; color:#94a3b8; margin:8px 0 0 0;">특정 매크로 IP 대역의 5점 몰아주기 비정상 이상 군집 감지 패턴 완벽 포착.</p>
+                    </div>
+
+                    <div class="evidence-card">
+                        <h4 style="margin:0 0 4px 0; font-size:13px; color:var(--accent-blue);">비전 AI 객체 추출 증거</h4>
+                        <p style="font-size:12px; color:#e2e8f0; margin:0;">본문에 '서비스/이벤트' 단어를 위장 삭제했으나, 인공지능이 첨부 사진 속 숨겨진 무상 제공 사이드 및 캔음료 객체를 매칭하여 99.2% 신뢰도로 자동 우회 분류 완료.</p>
+                    </div>
+
+                    <div class="evidence-card" style="border-left-color: var(--real-color);">
+                        <h4 style="margin:0 0 4px 0; font-size:13px; color:var(--real-color);">텍스트-평점 비대칭성 검증</h4>
+                        <p style="font-size:12px; color:#e2e8f0; margin:0;">"진짜 최악입니다"라는 불만족 텍스트 내용에 별점 만점(5점)이 매칭되어 시스템 로직 왜곡을 시도한 어뷰징 데이터 소스를 완전히 격리 파싱함.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SCREEN 4: ReMEat 클린존 보정 맛집 역매칭 추천 지도/리스트 -->
+            <div id="screen-cleanmap" class="app-screen">
+                <div class="status-bar"><span>11:35</span> <span>📶 🔋</span></div>
+                <div class="map-header">
+                    <button onclick="backToOverlay()" style="background:transparent; border:none; color:#0f172a; font-size:18px; cursor:pointer; font-weight:bold;">◀</button>
+                    <h3 style="margin:0; font-size:16px; font-weight:800;">ReMEat Clean-Review Zone</h3>
+                </div>
+
+                <div class="clean-banner">
+                    <div style="font-size:11px; opacity:0.9;">신뢰의 상징</div>
+                    <div style="font-size:16px; margin:2px 0 6px 0;">🛡️ ReMEat 인증 안심매장</div>
+                    <div style="font-size:11px; font-weight:normal; opacity:0.85;">가짜리뷰 비율 0% 및 실질적 칭찬 단어 언급율 상위 10% 미식 클린 상점 리스트입니다.</div>
+                </div>
+
+                <div class="shop-suggest-list">
+                    <div class="suggest-item">
+                        <div>
+                            <span class="badge-clean">조작률 0% 인증</span>
+                            <h4 style="margin:4px 0; font-size:14px;">정직한 돈카츠 하우스</h4>
+                            <div style="font-size:11px; color:#64748b;">유기적 솔직 후기 위주 (리얼평점 4.7)</div>
+                        </div>
+                        <div style="text-align:right; font-weight:bold; color:var(--real-color); font-size:14px;">★ 4.7</div>
+                    </div>
+
+                    <div class="suggest-item">
+                        <div>
+                            <span class="badge-clean">조작률 0% 인증</span>
+                            <h4 style="margin:4px 0; font-size:14px;">착한 수제버거 본점</h4>
+                            <div style="font-size:11px; color:#64748b;">패티 품질 극찬 리뷰 다수 (리얼평점 4.6)</div>
+                        </div>
+                        <div style="text-align:right; font-weight:bold; color:var(--real-color); font-size:14px;">★ 4.6</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 인터랙티브 스위칭 엔진 폰 로직 -->
+    <script>
+        function changeScreen(screenId, btnElement) {
+            const screens = document.querySelectorAll('.app-screen');
+            screens.forEach(s => s.classList.remove('active'));
+            
+            document.getElementById(screenId).classList.add('active');
+            
+            const buttons = document.querySelectorAll('.nav-btn');
+            buttons.forEach(b => b.classList.remove('active'));
+            btnElement.classList.add('active');
+        }
+
+        function triggerPlatformLink() {
+            const targetBtn = document.querySelectorAll('.nav-btn')[1];
+            changeScreen('screen-overlay', targetBtn);
+        }
+
+        function changeScreenToThree() {
+            const targetBtn = document.querySelectorAll('.nav-btn')[2];
+            changeScreen('screen-analysis', targetBtn);
+        }
+
+        function changeScreenToFour() {
+            const targetBtn = document.querySelectorAll('.nav-btn')[3];
+            changeScreen('screen-cleanmap', targetBtn);
+        }
+
+        function backToOverlay() {
+            const targetBtn = document.querySelectorAll('.nav-btn')[1];
+            changeScreen('screen-overlay', targetBtn);
+        }
+
+        function runFilterEngine() {
+            const hideFake = document.getElementById('embedFake').checked;
+            const hideEvent = document.getElementById('embedEvent').checked;
+            const reviewCards = document.querySelectorAll('.rev-card');
+            
+            let accumulatedScore = 0;
+            let counter = 0;
+
+            reviewCards.forEach(card => {
+                const group = card.getAttribute('data-class');
+                const scoreValue = parseFloat(card.getAttribute('data-val'));
+                
+                card.classList.remove('hide', 'blur');
+                let filteredFlag = false;
+
+                if (group === 'fake' && hideFake) {
+                    card.classList.add('hide');
+                    filteredFlag = true;
+                } else if (group === 'event' && hideEvent) {
+                    card.classList.add('blur');
+                    filteredFlag = true;
+                }
+
+                if (!filteredFlag) {
+                    accumulatedScore += scoreValue;
+                    counter++;
+                }
+            });
+
+            const scoreBox = document.getElementById('embeddedScore');
+            if (counter > 0) {
+                scoreBox.innerText = (accumulatedScore / counter).toFixed(1);
+            } else {
+                scoreBox.innerText = "0.0";
+            }
+        }
+        
+        runFilterEngine();
+    </script>
+</body>
+</html>
